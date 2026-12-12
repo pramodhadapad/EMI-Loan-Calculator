@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { calculateEmi, convertTenureToMonths, formatINR } from '../src/utils/emiCalculator.js';
+
+test('convertTenureToMonths converts years and months accurately', () => {
+  assert.equal(convertTenureToMonths(5, 'years'), 60);
+  assert.equal(convertTenureToMonths(1.5, 'years'), 18);
+  assert.equal(convertTenureToMonths(24, 'months'), 24);
+});
+
+test('calculateEmi computes standard loan EMI accurately (months)', () => {
+  // P = 1,00,000, Annual Rate = 12%, Tenure = 12 months => R = 0.01
+  const result = calculateEmi({
+    principal: 100000,
+    annualRate: 12,
+    tenure: 12,
+    tenureUnit: 'months',
+  });
+
+  assert.equal(result.totalMonths, 12);
+  assert.ok(Math.abs(result.monthlyEmi - 8884.8788678) < 1e-5);
+  assert.ok(Math.abs(result.totalPayment - result.monthlyEmi * 12) < 1e-6);
+  assert.ok(Math.abs(result.totalInterest - (result.totalPayment - 100000)) < 1e-6);
+});
+
+test('calculateEmi computes standard loan EMI accurately (years)', () => {
+  // P = 5,00,000, Annual Rate = 8.5%, Tenure = 5 years (60 months)
+  const result = calculateEmi({
+    principal: 500000,
+    annualRate: 8.5,
+    tenure: 5,
+    tenureUnit: 'years',
+  });
+
+  assert.equal(result.totalMonths, 60);
+  assert.ok(Math.abs(result.monthlyEmi - 10258.2657) < 1e-3);
+  assert.ok(Math.abs(result.totalPayment - 615495.94) < 1e-1);
+  assert.ok(Math.abs(result.totalInterest - 115495.94) < 1e-1);
+});
+
+test('calculateEmi handles 0% interest without division by zero', () => {
+  const result = calculateEmi({
+    principal: 120000,
+    annualRate: 0,
+    tenure: 1,
+    tenureUnit: 'years',
+  });
+
+  assert.equal(result.totalMonths, 12);
+  assert.equal(result.monthlyEmi, 10000);
+  assert.equal(result.totalInterest, 0);
+  assert.equal(result.totalPayment, 120000);
+});
+
+test('calculateEmi throws on invalid or overflow inputs', () => {
+  assert.throws(() =>
+    calculateEmi({ principal: 0, annualRate: 10, tenure: 12, tenureUnit: 'months' })
+  );
+  assert.throws(() =>
+    calculateEmi({ principal: 100000, annualRate: -1, tenure: 12, tenureUnit: 'months' })
+  );
+  assert.throws(() =>
+    calculateEmi({ principal: 100000, annualRate: 10, tenure: 0, tenureUnit: 'months' })
+  );
+  assert.throws(() =>
+    calculateEmi({ principal: 100000, annualRate: 1000, tenure: 1200, tenureUnit: 'months' })
+  );
+});
+
+test('formatINR formats numbers using Indian Rupee grouping', () => {
+  assert.equal(formatINR(100000), '₹1,00,000.00');
+  assert.equal(formatINR(8884.88), '₹8,884.88');
+  assert.equal(formatINR(0), '₹0.00');
+});
+
