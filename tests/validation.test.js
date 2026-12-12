@@ -77,3 +77,30 @@ test('validateLoanInputs aggregates all field validations cleanly', () => {
   assert.equal(invalid.errors.tenure, 'Loan tenure must be greater than zero.');
 });
 
+
+test('validation enforces upper bounds and rejects whitespace/unicode edge cases', () => {
+  // Leading zeros are parsed accurately
+  assert.deepEqual(validateInterestRate('03'), { value: 3, error: '' });
+  assert.deepEqual(validateLoanAmount('00500000'), { value: 500000, error: '' });
+
+  // Upper bounds
+  assert.deepEqual(validateLoanAmount('1000000000000'), { value: 1e12, error: '' });
+  assert.match(validateLoanAmount('1000000000001').error, /must not exceed/i);
+
+  assert.deepEqual(validateInterestRate('1000'), { value: 1000, error: '' });
+  assert.match(validateInterestRate('1000.01').error, /1000% or less/i);
+
+  assert.deepEqual(validateTenure('1200', 'months'), { value: 1200, error: '' });
+  assert.match(validateTenure('1201', 'months').error, /1,200 months/i);
+
+  assert.deepEqual(validateTenure('100', 'years'), { value: 100, error: '' });
+  assert.match(validateTenure('101', 'years').error, /100 years/i);
+
+  // Internal spaces, leading dot, trailing dot, unicode digits/symbols
+  assert.match(validateLoanAmount('50 000').error, /valid number/i);
+  assert.match(validateLoanAmount('.5').error, /valid number/i);
+  assert.match(validateLoanAmount('500.').error, /valid number/i);
+  assert.match(validateLoanAmount('₹50000').error, /valid number/i);
+  assert.match(validateInterestRate('NaN').error, /valid number/i);
+  assert.match(validateInterestRate('Infinity').error, /valid number/i);
+});

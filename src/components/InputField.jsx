@@ -9,6 +9,8 @@ export function InputField({
   prefix,
   suffix,
   error,
+  helperText,
+  slider,
 }) {
   const errorId = `${id}-error`;
 
@@ -50,6 +52,27 @@ export function InputField({
         )}
       </div>
 
+      {slider && (
+        <div className="slider-wrap">
+          <input
+            type="range"
+            className="range-slider"
+            min={slider.min}
+            max={slider.max}
+            step={slider.step}
+            value={slider.value}
+            onChange={(e) => onChange(e.target.value)}
+            aria-label={`${label} slider`}
+          />
+          <div className="slider-bounds">
+            <span>{slider.minLabel}</span>
+            <span>{slider.maxLabel}</span>
+          </div>
+        </div>
+      )}
+
+      {helperText && !error && <p className="field-helper-value">{helperText}</p>}
+
       {error && (
         <p id={errorId} className="field-error" role="alert">
           {error}
@@ -58,4 +81,3 @@ export function InputField({
     </div>
   );
 }
-

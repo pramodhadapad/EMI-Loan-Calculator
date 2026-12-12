@@ -18,6 +18,37 @@ export function formatINR(amount) {
 }
 
 /**
+ * Formats an amount into readable Indian units (Lakhs / Crores) for live previews.
+ *
+ * @param {number} amount - Positive monetary value.
+ * @returns {string} Human-readable Indian unit string.
+ */
+export function formatCompactINR(amount) {
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return '';
+  }
+
+  if (amount >= 10_000_000) {
+    const crores = amount / 10_000_000;
+    const label = Number(crores.toFixed(2)) === 1 ? 'Crore' : 'Crores';
+    return `₹${crores.toFixed(2)} ${label}`;
+  }
+
+  if (amount >= 100_000) {
+    const lakhs = amount / 100_000;
+    const label = Number(lakhs.toFixed(2)) === 1 ? 'Lakh' : 'Lakhs';
+    return `₹${lakhs.toFixed(2)} ${label}`;
+  }
+
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+/**
  * Converts a loan tenure into total monthly installments (N).
  *
  * @param {number} tenure - Numeric tenure value.
@@ -110,3 +141,57 @@ export function calculateEmi({ principal, annualRate, tenure, tenureUnit }) {
   };
 }
 
+
+/**
+ * Generates a year-by-year loan amortization schedule.
+ *
+ * @param {object} params
+ * @param {number} params.principal - Principal loan amount (> 0).
+ * @param {number} params.annualRate - Annual interest rate percentage (>= 0).
+ * @param {number} params.tenure - Loan tenure (> 0).
+ * @param {'months' | 'years'} params.tenureUnit - Unit of tenure.
+ * @returns {Array<{
+ *   year: number,
+ *   monthsInYear: number,
+ *   principalPaid: number,
+ *   interestPaid: number,
+ *   totalPaid: number,
+ *   closingBalance: number
+ * }>}
+ */
+export function generateAmortizationSchedule({ principal, annualRate, tenure, tenureUnit }) {
+  const summary = calculateEmi({ principal, annualRate, tenure, tenureUnit });
+  const { monthlyEmi, totalMonths, monthlyRate } = summary;
+
+  let remainingBalance = summary.principal;
+  const schedule = [];
+
+  for (let month = 1; month <= totalMonths; month += 1) {
+    const yearIndex = Math.ceil(month / 12) - 1;
+    if (!schedule[yearIndex]) {
+      schedule[yearIndex] = {
+        year: yearIndex + 1,
+        monthsInYear: 0,
+        principalPaid: 0,
+        interestPaid: 0,
+        totalPaid: 0,
+        closingBalance: remainingBalance,
+      };
+    }
+
+    const interestForMonth = monthlyRate === 0 ? 0 : remainingBalance * monthlyRate;
+    const principalForMonth =
+      month === totalMonths ? remainingBalance : Math.min(remainingBalance, monthlyEmi - interestForMonth);
+
+    remainingBalance = Math.max(0, remainingBalance - principalForMonth);
+
+    const row = schedule[yearIndex];
+    row.monthsInYear += 1;
+    row.principalPaid += principalForMonth;
+    row.interestPaid += interestForMonth;
+    row.totalPaid += principalForMonth + interestForMonth;
+    row.closingBalance = remainingBalance;
+  }
+
+  return schedule;
+}

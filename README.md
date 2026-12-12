@@ -15,7 +15,10 @@ This application enables borrowers and planners to estimate their monthly loan r
   - Rejects negative numbers, zero loan amount/tenure, non-numeric characters, scientific notation (`e`), and fractional month counts.
   - Displays clear, accessible inline validation messages.
 - **Indian Rupee (`₹`) Formatting**: Formats all monetary values using the `en-IN` numbering system (lakhs and crores).
-- **Dashboard Summary & Reset**: Clearly separates inputs from calculated results, includes a visual Principal vs. Interest split bar, and provides a one-click **Reset** action.
+- **Quick Presets & Synced Sliders**: Instant presets for Home, Car, and Personal loans plus smooth range sliders synced with validated text inputs.
+- **Visual Breakdown & Schedule**: Interactive SVG Donut Chart for Principal vs. Interest and a collapsible year-by-year amortization schedule.
+- **Light & Dark Themes**: Toggle between light and dark financial dashboard themes with persisted preference.
+- **Dashboard Summary & Copy**: Clearly separates inputs from calculated results, includes a one-click **Copy Summary** button, and provides a **Reset** action.
 - **Responsive Design**: Adapts cleanly across desktop, tablet, and mobile viewports.
 
 ## Technologies Used
@@ -88,6 +91,10 @@ EMI = P / N
   ```bash
   npm run preview
   ```
+
+## QA & Testing
+
+A full QA test matrix covering functional, calculation accuracy, negative/invalid input, boundary value analysis, responsiveness, and accessibility checks is documented in [TEST_CASES.md](TEST_CASES.md).
 
 ## Screenshots
 

@@ -1,4 +1,39 @@
+import { formatCompactINR } from '../utils/emiCalculator';
+import { validateLoanAmount } from '../utils/validation';
 import { InputField } from './InputField';
+
+const LOAN_PRESETS = [
+  {
+    id: 'home',
+    label: 'Home Loan',
+    loanAmount: '5000000',
+    interestRate: '8.5',
+    tenure: '20',
+    tenureUnit: 'years',
+  },
+  {
+    id: 'car',
+    label: 'Car Loan',
+    loanAmount: '800000',
+    interestRate: '9.2',
+    tenure: '5',
+    tenureUnit: 'years',
+  },
+  {
+    id: 'personal',
+    label: 'Personal Loan',
+    loanAmount: '300000',
+    interestRate: '12.5',
+    tenure: '36',
+    tenureUnit: 'months',
+  },
+];
+
+function clampSliderValue(rawValue, min, max, fallback) {
+  const num = Number(rawValue);
+  if (!Number.isFinite(num) || rawValue.trim() === '') return fallback;
+  return Math.min(max, Math.max(min, num));
+}
 
 export function EmiForm({
   inputs,
@@ -7,10 +42,17 @@ export function EmiForm({
   onInputChange,
   onBlur,
   onTenureUnitChange,
+  onApplyPreset,
   onSubmit,
   onReset,
 }) {
   const tenureErrorId = 'tenure-error';
+  const parsedAmount = validateLoanAmount(inputs.loanAmount);
+  const amountHelper = parsedAmount.value ? `Equals ${formatCompactINR(parsedAmount.value)}` : '';
+
+  const isYears = inputs.tenureUnit === 'years';
+  const tenureSliderMax = isYears ? 30 : 360;
+  const tenureSliderValue = clampSliderValue(inputs.tenure, 1, tenureSliderMax, 1);
 
   return (
     <section className="panel" aria-labelledby="loan-inputs-heading">
@@ -19,6 +61,30 @@ export function EmiForm({
           Loan Details
         </h2>
         <span className="panel-tag">Inputs</span>
+      </div>
+
+      <div className="presets-bar" role="group" aria-label="Quick loan presets">
+        <span className="presets-label">Presets:</span>
+        <div className="presets-list">
+          {LOAN_PRESETS.map((preset) => {
+            const isActive =
+              inputs.loanAmount === preset.loanAmount &&
+              inputs.interestRate === preset.interestRate &&
+              inputs.tenure === preset.tenure &&
+              inputs.tenureUnit === preset.tenureUnit;
+
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                className={`preset-chip${isActive ? ' preset-chip--active' : ''}`}
+                onClick={() => onApplyPreset(preset)}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <form className="emi-form" onSubmit={onSubmit} noValidate>
@@ -32,6 +98,15 @@ export function EmiForm({
           placeholder="e.g. 500000"
           prefix="₹"
           error={errors.loanAmount}
+          helperText={amountHelper}
+          slider={{
+            min: 10000,
+            max: 10000000,
+            step: 10000,
+            value: clampSliderValue(inputs.loanAmount, 10000, 10000000, 500000),
+            minLabel: '₹10K',
+            maxLabel: '₹1 Cr',
+          }}
         />
 
         <InputField
@@ -44,6 +119,14 @@ export function EmiForm({
           placeholder="e.g. 8.5"
           suffix="%"
           error={errors.interestRate}
+          slider={{
+            min: 0,
+            max: 30,
+            step: 0.1,
+            value: clampSliderValue(inputs.interestRate, 0, 30, 8.5),
+            minLabel: '0%',
+            maxLabel: '30%',
+          }}
         />
 
         <div className="field-group">
@@ -52,7 +135,7 @@ export function EmiForm({
               Loan Tenure
             </label>
             <span className="field-hint">
-              {inputs.tenureUnit === 'years' ? 'Duration in years' : 'Whole months'}
+              {isYears ? 'Duration in years' : 'Whole months'}
             </span>
           </div>
 
@@ -68,7 +151,7 @@ export function EmiForm({
                 value={inputs.tenure}
                 onChange={(e) => onInputChange('tenure', e.target.value)}
                 onBlur={() => onBlur('tenure')}
-                placeholder={inputs.tenureUnit === 'years' ? 'e.g. 5' : 'e.g. 60'}
+                placeholder={isYears ? 'e.g. 5' : 'e.g. 60'}
                 aria-invalid={Boolean(errors.tenure)}
                 aria-describedby={errors.tenure ? tenureErrorId : undefined}
               />
@@ -77,20 +160,37 @@ export function EmiForm({
             <div className="unit-toggle" role="group" aria-label="Tenure unit">
               <button
                 type="button"
-                className={`unit-btn${inputs.tenureUnit === 'years' ? ' unit-btn--active' : ''}`}
-                aria-pressed={inputs.tenureUnit === 'years'}
+                className={`unit-btn${isYears ? ' unit-btn--active' : ''}`}
+                aria-pressed={isYears}
                 onClick={() => onTenureUnitChange('years')}
               >
                 Years
               </button>
               <button
                 type="button"
-                className={`unit-btn${inputs.tenureUnit === 'months' ? ' unit-btn--active' : ''}`}
-                aria-pressed={inputs.tenureUnit === 'months'}
+                className={`unit-btn${!isYears ? ' unit-btn--active' : ''}`}
+                aria-pressed={!isYears}
                 onClick={() => onTenureUnitChange('months')}
               >
                 Months
               </button>
+            </div>
+          </div>
+
+          <div className="slider-wrap">
+            <input
+              type="range"
+              className="range-slider"
+              min={1}
+              max={tenureSliderMax}
+              step={1}
+              value={tenureSliderValue}
+              onChange={(e) => onInputChange('tenure', e.target.value)}
+              aria-label="Loan tenure slider"
+            />
+            <div className="slider-bounds">
+              <span>{isYears ? '1 Yr' : '1 Mo'}</span>
+              <span>{isYears ? '30 Yrs' : '360 Mos'}</span>
             </div>
           </div>
 
@@ -119,4 +219,3 @@ export function EmiForm({
     </section>
   );
 }
-
