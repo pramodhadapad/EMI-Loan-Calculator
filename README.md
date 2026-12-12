@@ -91,8 +91,6 @@ EMI = P / N
 
 ## Screenshots
 
-> Add screenshots of your running application here before publishing to GitHub (e.g., store them in `docs/screenshots/`).
-
 | Desktop View | Mobile View |
 | --- | --- |
 | ![Desktop Screenshot](docs/screenshots/desktop-view.png) | ![Mobile Screenshot](docs/screenshots/mobile-view.png) |
